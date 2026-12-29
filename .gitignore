@@ -1,0 +1,40 @@
+# Python virtual environments
+.venv/
+.venv-linux/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# IDE settings
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Large raw datasets
+data/raw/
+data/processed/cleaned_sales.csv
+
+# Teammate's original project and backup files
+incoming/
+
+# Generated temporary files
+.streamlit/
