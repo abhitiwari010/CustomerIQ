@@ -147,3 +147,7 @@ CustomerIQ/
         ├── market_basket.py
         └── purchase_prediction.py
 
+## Contributors
+
+- **Abhishek Tiwari** – Data cleaning, exploratory data analysis, RFM analysis, K-Means clustering, Market Basket Analysis, and dashboard integration.
+- **Nanditha** – Customer purchase prediction model and related analysis.
