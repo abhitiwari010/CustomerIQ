@@ -1,80 +1,24 @@
+import json
 from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-DATA = Path("data/processed")
+DATA = Path("data/deployment")
 
 
 @st.cache_data
 def load_sales_data():
-    sales = pd.read_csv(
-        DATA / "cleaned_sales.csv",
-        usecols=[
-            "Invoice",
-            "StockCode",
-            "Description",
-            "Quantity",
-            "Price",
-            "InvoiceDate",
-            "Country",
-        ],
-        parse_dates=["InvoiceDate"],
-    )
-
-    returns = pd.read_csv(
-        DATA / "returns.csv",
-        usecols=[
-            "Invoice",
-            "StockCode",
-            "Description",
-            "Quantity",
-            "Price",
-            "InvoiceDate",
-            "Country",
-        ],
-        parse_dates=["InvoiceDate"],
-    )
-
-    sales["Revenue"] = sales["Quantity"] * sales["Price"]
-    returns["ReturnValue"] = (
-        returns["Quantity"].abs() * returns["Price"]
-    )
-
-    monthly_sales = (
-        sales.assign(Month=sales["InvoiceDate"].dt.to_period("M").astype(str))
-        .groupby("Month", as_index=False)["Revenue"]
-        .sum()
-    )
-
-    monthly_returns = (
-        returns.assign(Month=returns["InvoiceDate"].dt.to_period("M").astype(str))
-        .groupby("Month", as_index=False)["ReturnValue"]
-        .sum()
-    )
-
-    top_products = (
-        sales.groupby("Description", as_index=False)
-        .agg(Revenue=("Revenue", "sum"), Quantity=("Quantity", "sum"))
-        .sort_values("Revenue", ascending=False)
-        .head(10)
-    )
-
-    country_sales = (
-        sales.groupby("Country", as_index=False)["Revenue"]
-        .sum()
-        .sort_values("Revenue", ascending=False)
-        .head(10)
-    )
+    with open(DATA / "overview_metrics.json") as f:
+        metrics = json.load(f)
 
     return {
-        "sales": sales,
-        "returns": returns,
-        "monthly_sales": monthly_sales,
-        "monthly_returns": monthly_returns,
-        "top_products": top_products,
-        "country_sales": country_sales,
+        "metrics": metrics,
+        "monthly_sales": pd.read_csv(DATA / "monthly_sales.csv"),
+        "monthly_returns": pd.read_csv(DATA / "monthly_returns.csv"),
+        "top_products": pd.read_csv(DATA / "top_products.csv"),
+        "country_sales": pd.read_csv(DATA / "country_sales.csv"),
     }
 
 
@@ -82,22 +26,16 @@ def show_sales():
     st.title("Sales & Returns")
     st.caption("Detailed historical sales performance and return analysis")
 
-    with st.spinner("Loading sales and returns data..."):
+    with st.spinner("Loading sales and returns summaries..."):
         data = load_sales_data()
 
-    sales = data["sales"]
-    returns = data["returns"]
-
-    total_sales = sales["Revenue"].sum()
-    total_returns = returns["ReturnValue"].sum()
-    invoice_count = sales["Invoice"].nunique()
-    return_count = returns["Invoice"].nunique()
+    metrics = data["metrics"]
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Gross Sales", f"{total_sales:,.2f}")
-    c2.metric("Sales Invoices", f"{invoice_count:,}")
-    c3.metric("Return Value", f"{total_returns:,.2f}")
-    c4.metric("Return Invoices", f"{return_count:,}")
+    c1.metric("Gross Sales", f"{metrics['revenue']:,.2f}")
+    c2.metric("Sales Invoices", f"{metrics['invoices']:,}")
+    c3.metric("Return Value", f"{metrics['return_value']:,.2f}")
+    c4.metric("Return Invoices", f"{metrics['return_invoices']:,}")
 
     st.divider()
 

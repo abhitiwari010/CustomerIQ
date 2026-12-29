@@ -1,43 +1,25 @@
+import json
 from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-DATA = Path("data/processed")
+DATA = Path("data/deployment")
 
 
 @st.cache_data
 def load_overview_data():
-    sales = pd.read_csv(
-        DATA / "cleaned_sales.csv",
-        usecols=["Invoice", "Quantity", "Price", "InvoiceDate", "Customer ID"],
-        parse_dates=["InvoiceDate"],
-    )
+    with open(DATA / "overview_metrics.json") as f:
+        metrics = json.load(f)
 
-    returns = pd.read_csv(
-        DATA / "returns.csv",
-        usecols=["Invoice", "Quantity", "Price"],
-    )
-
-    clusters = pd.read_csv(
-        DATA / "kmeans_customer_segments.csv",
-        usecols=["Cluster_Name"],
-    )
-
-    sales["Revenue"] = sales["Quantity"] * sales["Price"]
-    sales["Month"] = sales["InvoiceDate"].dt.to_period("M").astype(str)
-
-    monthly_sales = sales.groupby("Month", as_index=False)["Revenue"].sum()
+    monthly_sales = pd.read_csv(DATA / "monthly_sales.csv")
+    clusters = pd.read_csv(DATA / "cluster_counts.csv")
 
     return {
-        "revenue": sales["Revenue"].sum(),
-        "invoices": sales["Invoice"].nunique(),
-        "customers": sales["Customer ID"].nunique(),
-        "return_value": (returns["Quantity"].abs() * returns["Price"]).sum(),
-        "return_invoices": returns["Invoice"].nunique(),
+        **metrics,
         "monthly_sales": monthly_sales,
-        "clusters": clusters["Cluster_Name"].value_counts().reset_index(),
+        "clusters": clusters,
     }
 
 
@@ -70,14 +52,11 @@ def show_overview():
 
     st.subheader("Customer Segmentation")
 
-    cluster_data = data["clusters"]
-    cluster_data.columns = ["Customer Segment", "Customers"]
-
     fig = px.bar(
-        cluster_data,
-        x="Customer Segment",
+        data["clusters"],
+        x="Cluster_Name",
         y="Customers",
-        color="Customer Segment",
+        color="Cluster_Name",
         title="Customers by K-Means Segment",
     )
     st.plotly_chart(fig, use_container_width=True)
