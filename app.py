@@ -1,65 +1,68 @@
 import streamlit as st
 
+from src.dashboard.theme import apply_global_styles
+
 st.set_page_config(
     page_title="CustomerIQ | Customer Intelligence",
-    page_icon="📊",
+    page_icon="assets/customeriq_icon.svg",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="expanded",
 )
 
-# ---------------- PAGE CONFIGURATION ----------------
+apply_global_styles()
 
-st.markdown("""
-<style>
-    .main-header {
-        font-size: 2.3rem;
-        font-weight: 800;
-        color: #4F46E5;
-        margin-bottom: 0;
-    }
-    .sub-header {
-        color: #64748b;
-        font-size: 1rem;
-        margin-top: 0.3rem;
-    }
-</style>
-""", unsafe_allow_html=True)
+# ---------------- PERSISTENT NAVIGATION RAIL ----------------
 
-# ---------------- SIDEBAR ----------------
+st.sidebar.image("assets/customeriq_logo.svg", width=205)
+st.sidebar.markdown(
+    '<div style="font-size: 0.78rem; color: #94A3B8; margin: -0.35rem 0 0.75rem 0;">Customer Behavior &amp; Intelligence</div>',
+    unsafe_allow_html=True,
+)
 
-st.sidebar.title("📊 CustomerIQ")
-st.sidebar.caption("Customer Behavior Analysis & Intelligence")
+NAV_GROUPS = {
+    "Core Intelligence": [
+        "Executive Overview",
+        "Sales & Returns",
+    ],
+    "Customer Segmentation": [
+        "RFM Customer Intelligence",
+        "K-Means Segmentation",
+    ],
+    "Product & Predictive": [
+        "Market Basket Analysis",
+        "Purchase Prediction",
+    ],
+}
 
-pages = [
-    "Executive Overview",
-    "Sales & Returns",
-    "RFM Customer Intelligence",
-    "K-Means Segmentation",
-    "Market Basket Analysis",
-    "Purchase Prediction"
-]
+all_pages = [p for group in NAV_GROUPS.values() for p in group]
 
+st.sidebar.markdown('<div class="ciq-nav-group">Navigation</div>', unsafe_allow_html=True)
 selected_page = st.sidebar.radio(
     "NAVIGATION",
-    pages
+    all_pages,
+    label_visibility="collapsed",
 )
 
 st.sidebar.divider()
+st.sidebar.caption("Dataset: UCI Online Retail II")
 st.sidebar.caption("CustomerIQ | BITS Pilani")
 
-# ---------------- MAIN CONTENT ----------------
+# ---------------- MAIN HEADER ----------------
 
 st.markdown(
-    '<p class="main-header">CustomerIQ</p>',
-    unsafe_allow_html=True
+    """
+    <div class="ciq-hero">
+        <div>
+            <p class="ciq-title">CustomerIQ</p>
+            <p class="ciq-subtitle">AI-Powered Customer Behavior Analysis &amp; Intelligence Platform</p>
+        </div>
+        <div class="ciq-badge">Analytics Suite</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
 )
 
-st.markdown(
-    '<p class="sub-header">Customer Behavior Analysis & Intelligence Platform</p>',
-    unsafe_allow_html=True
-)
-
-st.divider()
+# ---------------- PAGE ROUTING ----------------
 
 if selected_page == "Executive Overview":
     from src.dashboard.overview import show_overview

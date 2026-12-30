@@ -4,6 +4,13 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from src.dashboard.theme import (
+    ACCENT_PALETTE,
+    SEMANTIC_COLORS,
+    render_section_header,
+    style_plotly_fig,
+)
+
 DATA = Path("data/processed/rfm_customers.csv")
 
 
@@ -13,8 +20,10 @@ def load_rfm_data():
 
 
 def show_rfm():
-    st.title("RFM Customer Intelligence")
-    st.caption("Understand customer value, purchasing frequency and recency")
+    render_section_header(
+        "RFM Customer Intelligence",
+        "Recency, Frequency, and Monetary scoring across identified customers",
+    )
 
     df = load_rfm_data()
 
@@ -31,27 +40,47 @@ def show_rfm():
 
     st.divider()
 
-    st.subheader("Customer Distribution by RFM Segment")
+    # Primary Segmentation Grid (1.3:1)
+    seg_col, score_col = st.columns([1.3, 1])
 
-    segment_counts = (
-        df["Segment"]
-        .value_counts()
-        .rename_axis("Segment")
-        .reset_index(name="Customers")
-    )
+    with seg_col:
+        segment_counts = (
+            df["Segment"]
+            .value_counts()
+            .rename_axis("Segment")
+            .reset_index(name="Customers")
+        )
+        fig = px.bar(
+            segment_counts.sort_values("Customers"),
+            x="Customers",
+            y="Segment",
+            orientation="h",
+            color="Segment",
+            title="Customer Distribution by RFM Segment",
+            color_discrete_sequence=ACCENT_PALETTE,
+        )
+        style_plotly_fig(fig, height=390)
+        st.plotly_chart(fig, use_container_width=True)
 
-    fig = px.bar(
-        segment_counts.sort_values("Customers"),
-        x="Customers",
-        y="Segment",
-        orientation="h",
-        color="Segment",
-        title="Number of Customers in Each Segment",
-    )
-    st.plotly_chart(fig, use_container_width=True)
+    with score_col:
+        score_counts = (
+            df["RFM_Score"]
+            .value_counts()
+            .sort_index()
+            .rename_axis("RFM Score")
+            .reset_index(name="Customers")
+        )
+        fig = px.bar(
+            score_counts,
+            x="RFM Score",
+            y="Customers",
+            title="Customer Count by Combined RFM Score",
+            color_discrete_sequence=[SEMANTIC_COLORS["segments"]],
+        )
+        style_plotly_fig(fig, height=390)
+        st.plotly_chart(fig, use_container_width=True)
 
-    st.subheader("Customer Value Analysis")
-
+    # Value Scatter Grid (1:1)
     col1, col2 = st.columns(2)
 
     with col1:
@@ -62,7 +91,9 @@ def show_rfm():
             color="Segment",
             hover_data=["Customer ID", "Frequency"],
             title="Recency vs Monetary Value",
+            color_discrete_sequence=ACCENT_PALETTE,
         )
+        style_plotly_fig(fig, height=380)
         st.plotly_chart(fig, use_container_width=True)
 
     with col2:
@@ -73,41 +104,24 @@ def show_rfm():
             color="Segment",
             hover_data=["Customer ID", "Recency"],
             title="Frequency vs Monetary Value",
+            color_discrete_sequence=ACCENT_PALETTE,
         )
+        style_plotly_fig(fig, height=380)
         st.plotly_chart(fig, use_container_width=True)
 
-    st.subheader("RFM Score Distribution")
-
-    score_counts = (
-        df["RFM_Score"]
-        .value_counts()
-        .sort_index()
-        .rename_axis("RFM Score")
-        .reset_index(name="Customers")
-    )
-
-    fig = px.bar(
-        score_counts,
-        x="RFM Score",
-        y="Customers",
-        title="Customer Count by Combined RFM Score",
-    )
-    st.plotly_chart(fig, use_container_width=True)
-
     st.divider()
-
     st.subheader("Customer Explorer")
 
+    f_col1, f_col2 = st.columns([1.2, 1.8])
     segments = ["All"] + sorted(df["Segment"].dropna().unique().tolist())
-    selected_segment = st.selectbox("Filter by customer segment", segments)
+    with f_col1:
+        selected_segment = st.selectbox("Filter by customer segment", segments)
+    with f_col2:
+        search_id = st.text_input("Search Customer ID")
 
     filtered = df.copy()
-
     if selected_segment != "All":
         filtered = filtered[filtered["Segment"] == selected_segment]
-
-    search_id = st.text_input("Search Customer ID")
-
     if search_id.strip():
         filtered = filtered[
             filtered["Customer ID"].astype(str).str.contains(
@@ -116,28 +130,23 @@ def show_rfm():
         ]
 
     st.dataframe(filtered, use_container_width=True, hide_index=True)
-
     st.caption(f"Showing {len(filtered):,} customers")
 
-    st.divider()
-
-    st.subheader("Business Recommendations")
-
-    recommendations = {
-        "Champions": "Reward loyal high-value customers and encourage referrals.",
-        "Loyal Customers": "Use loyalty benefits and personalized product recommendations.",
-        "Big Spenders": "Offer premium products and exclusive experiences.",
-        "At Risk": "Use targeted reactivation campaigns to bring customers back.",
-        "Hibernating": "Try low-cost win-back campaigns before spending heavily.",
-        "Potential Loyalists": "Encourage repeat purchases through relevant offers.",
-        "New Customers": "Improve onboarding and encourage a second purchase.",
-        "Need Attention": "Use personalized communication to strengthen engagement.",
-        "About to Sleep": "Send timely reminders and relevant incentives.",
-    }
-
-    for segment, recommendation in recommendations.items():
-        if segment in df["Segment"].values:
-            st.markdown(f"**{segment}:** {recommendation}")
+    with st.expander("Segment Business Recommendations"):
+        recommendations = {
+            "Champions": "Reward loyal high-value customers and encourage referrals.",
+            "Loyal Customers": "Use loyalty benefits and personalized product recommendations.",
+            "Big Spenders": "Offer premium products and exclusive experiences.",
+            "At Risk": "Use targeted reactivation campaigns to bring customers back.",
+            "Hibernating": "Try low-cost win-back campaigns before spending heavily.",
+            "Potential Loyalists": "Encourage repeat purchases through relevant offers.",
+            "New Customers": "Improve onboarding and encourage a second purchase.",
+            "Need Attention": "Use personalized communication to strengthen engagement.",
+            "About to Sleep": "Send timely reminders and relevant incentives.",
+        }
+        for segment, recommendation in recommendations.items():
+            if segment in df["Segment"].values:
+                st.markdown(f"**{segment}:** {recommendation}")
 
     st.caption(
         "Source: UCI Online Retail II. RFM scores and customer segments "
